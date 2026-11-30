@@ -166,6 +166,7 @@ li.dropend{box-shadow:0 5px 0 -1px var(--accent)}
 .lookgrid button:disabled{opacity:.45}
 .lookgrid .sw{display:inline-block;width:20px;height:20px;border-radius:50%;vertical-align:middle;margin-right:6px}
 .pet{font-size:1.7rem;margin-left:8px;vertical-align:middle}
+#bgph{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;background-repeat:no-repeat;pointer-events:none}
 #fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
 #fx span{position:absolute;opacity:.7;will-change:transform}
 .pburst{position:fixed;z-index:50;pointer-events:none;font-size:1.4rem}
@@ -214,6 +215,7 @@ li.dropend{box-shadow:0 5px 0 -1px var(--accent)}
   <div class="pbanner" id="pauseBanner" hidden></div>
   <ul id="list"></ul>
   <div class="daynav"><button class="btn2" id="prevDay" type="button">‹ Jour précédent</button><button class="btn2" id="todayDay" type="button">Aujourd’hui</button><button class="btn2" id="nextDay" type="button">Jour suivant ›</button></div>
+  <div id="bgph" aria-hidden="true"></div>
   <div id="fx" aria-hidden="true"></div>
   <div class="foot"><span id="count"></span><span id="sync" role="status"></span></div>
   <button class="link" id="notif" type="button" hidden>Activer les notifications</button>
@@ -711,9 +713,9 @@ function hmMin(t){var a=t.split(":");return (+a[0])*60+(+a[1])}
   function cleanLook(l){
     if(!l||typeof l!=="object")return {};
     var o={};
-    ["pal","mode","theme","bgp","star","size","tone","pet","font","cardst","fx","burst"].forEach(function(k){if(typeof l[k]==="string"&&l[k].length<20)o[k]=l[k]});
+    ["pal","mode","theme","bgp","star","size","tone","pet","font","cardst","fx","burst","bgo"].forEach(function(k){if(typeof l[k]==="string"&&l[k].length<20)o[k]=l[k]});
     if(typeof l.emoji==="string"&&l.emoji.length<=8)o.emoji=l.emoji;
-    if(typeof l.av==="string"&&l.av.indexOf("data:image/")===0&&l.av.length<30000)o.av=l.av;
+    if(typeof l.av==="string"&&l.av.indexOf("data:image/")===0&&l.av.length<45000)o.av=l.av;
     if(l.off)o.off=1;
     o.t=+l.t||0;
     return o;
@@ -1353,9 +1355,11 @@ function renderNeeds(u){
     b.style.fontSize=(L.size==="s"?"14.5px":L.size==="l"?"18px":"16px");
     var img="",bgp=L.bgp||"aucun";
     b.style.backgroundSize="";b.style.backgroundAttachment="";b.style.backgroundPosition="";b.style.backgroundRepeat="";
+    var bp=$("bgph");if(bp){bp.style.backgroundImage="";bp.hidden=true}
     if(bgp==="photo"){
       var ph=null;try{ph=localStorage.getItem(bgKey(u))}catch(e){}
-      if(ph){var ov=dark?"rgba(14,13,36,.72)":"rgba(255,255,255,.7)";img="linear-gradient("+ov+","+ov+"),url("+ph+")";b.style.backgroundSize="cover";b.style.backgroundAttachment="fixed";b.style.backgroundPosition="center";b.style.backgroundRepeat="no-repeat"}
+      if(ph&&bp){var a0=({d:.6,m:.35,n:.08})[L.bgo||"m"],ov=dark?"rgba(14,13,36,"+(a0+.1)+")":"rgba(255,255,255,"+a0+")";
+        bp.style.backgroundImage="linear-gradient("+ov+","+ov+"),url("+ph+")";bp.hidden=false}
     }else if(bgp!=="aucun")img=bgTile(bgp);
     b.style.backgroundImage=img;
     var av=$("av");
@@ -1395,7 +1399,7 @@ function renderNeeds(u){
     g=grid("Mon avatar");
     EMOJIS.forEach(function(e,i){opt(g,e,L.emoji===e&&!L.av,function(){setLook(u,{emoji:e,av:""})},i>=12?1:0)});
     var fg=el("div","row"),fi=el("input");fi.type="file";fi.accept="image/*";fi.setAttribute("aria-label","Ma photo d’avatar");
-    fi.onchange=function(){var f=fi.files&&fi.files[0];if(!f)return;resizeImg(f,128,.8,true,function(d){if(!d){toast("Photo illisible, essaie une autre image.");return}setLook(u,{av:d,theme:""});toast("Avatar mis à jour.")})};
+    fi.onchange=function(){var f=fi.files&&fi.files[0];if(!f)return;resizeImg(f,168,.82,true,function(d){if(!d){toast("Photo illisible, essaie une autre image.");return}setLook(u,{av:d,theme:""});toast("Avatar mis à jour.")})};
     fg.appendChild(el("label",null,"Ma photo :"));fg.appendChild(fi);body.appendChild(fg);
     if(L.av)body.appendChild(btn("Retirer ma photo","link",function(){setLook(u,{av:""})}));
     g=grid("Fond de l’écran");
@@ -1403,11 +1407,13 @@ function renderNeeds(u){
       if(b[0]==="photo"){var ph=null;try{ph=localStorage.getItem(bgKey(u))}catch(e){}if(!ph){toast("Choisis d’abord une photo de fond juste en dessous.");return}}
       setLook(u,{bgp:b[0],theme:""})})});
     var bg=el("div","row"),bi=el("input");bi.type="file";bi.accept="image/*";bi.setAttribute("aria-label","Photo de fond");
-    bi.onchange=function(){var f=bi.files&&bi.files[0];if(!f)return;resizeImg(f,900,.6,false,function(d){
+    bi.onchange=function(){var f=bi.files&&bi.files[0];if(!f)return;resizeImg(f,1600,.82,false,function(d){
       if(!d){toast("Photo illisible, essaie une autre image.");return}
       try{localStorage.setItem(bgKey(u),d)}catch(e){toast("Photo trop lourde pour cet appareil.");return}
       setLook(u,{bgp:"photo",theme:""});toast("Photo de fond enregistrée sur cet appareil.")})};
     bg.appendChild(el("label",null,"Photo de fond :"));bg.appendChild(bi);body.appendChild(bg);
+    g=grid("Visibilité de la photo de fond");
+    [["d","Discrète"],["m","Moyenne"],["n","Nette"]].forEach(function(z){opt(g,z[1],(L.bgo||"m")===z[0],function(){setLook(u,{bgo:z[0]})})});
     body.appendChild(el("p","note","La photo de fond reste sur cet appareil. L’avatar suit ton profil sur tous les appareils."));
     g=grid("Mes étoiles");
     STARS.forEach(function(s2,i){opt(g,s2[1],(L.star||"★")===s2[0],function(){setLook(u,{star:s2[0],theme:""})},i>=3?2:0)});
@@ -1416,7 +1422,7 @@ function renderNeeds(u){
     g=grid("Ma carte");
     [["","Normale"],["uni","Unie"],["arc","🌈 Arc-en-ciel"],["aurore","Aurore"],["coucher","Coucher de soleil"]].forEach(function(z){opt(g,z[1],(L.cardst||"")===z[0],function(){setLook(u,{cardst:z[0]})})});
     g=grid("Animation en fond");
-    [["","Aucune"],["etoiles","✦ Étoiles"],["neige","❄ Neige"],["petales","🌸 Pétales"],["bulles","🫧 Bulles"],["coeurs","💗 Cœurs"],["feuilles","🍃 Feuilles"]].forEach(function(z){opt(g,z[1],(L.fx||"")===z[0],function(){setLook(u,{fx:z[0]})})});
+    [["","Aucune"],["etoiles","✦ Étoiles"],["neige","❄ Neige"],["petales","🌸 Pétales"],["bulles","🫧 Bulles"],["coeurs","💗 Cœurs"],["feuilles","🍃 Feuilles"],["noeuds","🎀 Nœuds papillon"]].forEach(function(z){opt(g,z[1],(L.fx||"")===z[0],function(){setLook(u,{fx:z[0]})})});
     g=grid("Quand je coche une tâche");
     [["confettis","🎉 Confettis"],["etoiles","✨ Étoiles"],["coeurs","💗 Cœurs"],["aucun","Rien"]].forEach(function(z){opt(g,z[1],(L.burst||"confettis")===z[0],function(){setLook(u,{burst:z[0]});burst()})});
     g=grid("Écriture");
@@ -1437,7 +1443,7 @@ function renderNeeds(u){
   };
   var FONTS={rond:null,ecole:'"Chalkboard SE","Comic Sans MS","Marker Felt",cursive',machine:'ui-monospace,"SF Mono",Menlo,Consolas,monospace',classique:'Georgia,"Times New Roman",serif'};
   var CARDS={arc:"linear-gradient(135deg,#ff6b6b,#f7b733,#51cf66,#339af0,#9c36b5)",aurore:"linear-gradient(135deg,#0b7285,#5b4bdb,#e64980)",coucher:"linear-gradient(135deg,#f76707,#e64980,#7048e8)"};
-  var FXS={neige:["❄",1],petales:["🌸",1],bulles:["🫧",0],etoiles:["✦",2],coeurs:["💗",0],feuilles:["🍃",1]};
+  var FXS={neige:["❄",1],petales:["🌸",1],bulles:["🫧",0],etoiles:["✦",2],coeurs:["💗",0],feuilles:["🍃",1],noeuds:["🎀",1]};
   var fxCur="";
   function applyFx(k){
     if(k===fxCur)return;fxCur=k;var box=$("fx");if(!box)return;box.innerHTML="";
