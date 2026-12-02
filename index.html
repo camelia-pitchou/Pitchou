@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pitchou</title>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#5b4bdb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pitchou">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&display=swap">
 <style>
 :root{
@@ -176,6 +182,43 @@ li.dropend{box-shadow:0 5px 0 -1px var(--accent)}
   @keyframes fxtw{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:.9;transform:scale(1.2)}}
   @keyframes pburst{from{transform:translate(0,0) scale(.6);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(1.3) rotate(var(--dr));opacity:0}}
 }
+
+/* ===== Refonte : onglets ===== */
+[hidden]{display:none!important}
+main{padding-bottom:96px}
+#topbar{position:sticky;top:0;z-index:15;background:var(--bg);padding:8px 0 6px;margin:0 0 6px}
+#topbar .users{margin:0}
+.tabpanel[hidden]{display:none}
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;background:var(--surface);border-top:2px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
+#tabbar .tabs{display:flex;width:100%;max-width:640px;gap:2px}
+#tabbar button{flex:1;background:transparent;border:0;border-radius:14px;padding:6px 2px 4px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font-weight:800;font-size:.72rem;position:relative}
+#tabbar button .ti{font-size:1.45rem;line-height:1}
+#tabbar button[aria-selected=true]{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+#tabbar .tb{position:absolute;top:2px;right:18%;background:var(--danger,#d32f2f);color:#fff;border-radius:99px;font-size:.7rem;min-width:18px;height:18px;line-height:18px;padding:0 5px}
+#toast{bottom:84px!important}
+details.flat>summary{pointer-events:none;list-style:none;font-size:1.15rem}
+details.flat>summary::-webkit-details-marker{display:none}
+details.flat>summary::after{content:none!important}
+.hero{font-size:1.05rem;margin:0 0 10px;padding:2px 0 2px 10px;border-left-width:5px}
+.card{padding:12px 14px}
+.dragHint,#dragHint{display:none!important}
+#prayStrip{display:flex;gap:6px;margin:0 0 12px;overflow-x:auto;padding:2px 0}
+#prayStrip button{flex:1 0 auto;min-width:56px;border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:6px 8px;font-weight:800;font-size:.8rem;min-height:52px;display:flex;flex-direction:column;align-items:center;gap:2px}
+#prayStrip button b{font-size:1.1rem;line-height:1}
+#prayStrip button.ok{border-color:var(--good);color:var(--good)}
+#prayStrip button.bad{border-color:#d32f2f;color:#d32f2f}
+#prayStrip button.wait{border-color:var(--star)}
+li .moretog{margin-left:auto;background:transparent;border:0;font-size:1.5rem;font-weight:800;color:var(--muted);min-width:44px;min-height:44px;border-radius:12px;flex:none}
+li .moretog[aria-expanded=true]{background:var(--line)}
+li .more{display:none;flex:1 0 100%;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;padding-top:6px;border-top:1px dashed var(--line)}
+li.open .more{display:flex}
+li .more .acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+li input[type=checkbox]{width:32px;height:32px}
+.pmode[hidden]{display:none}
+#topbar .users{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:2px}
+#topbar .chip{flex:none;padding:6px 12px;min-height:44px;font-size:.95rem}
+.tabpanel>h2:first-child,.tabpanel>section>h2{margin-top:6px}
+.tabhead{font-size:1.35rem;font-weight:800;margin:6px 0 12px}
 </style>
 </head>
 <body>
@@ -2271,6 +2314,87 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
       },function(m){clearTimeout(timer);$("sync").textContent="Synchronisation indisponible"+(m?" ("+m+")":"")+SYNCTAG});
     }catch(e){}
   })();
+})();
+</script>
+
+<script>
+(function(){
+  function $(i){return document.getElementById(i)}
+  var main=document.querySelector("main");
+  function mk(tag,id,cls){var e=document.createElement(tag);if(id)e.id=id;if(cls)e.className=cls;return e}
+  // en-tête collant : prénoms + mode parent
+  var top=mk("div","topbar");top.appendChild($("users"));top.appendChild($("pmode"));
+  var panels={today:mk("section","tab-today","tabpanel"),stars:mk("section","tab-stars","tabpanel"),ask:mk("section","tab-ask","tabpanel"),me:mk("section","tab-me","tabpanel"),parent:mk("section","tab-parent","tabpanel")};
+  var tabs=[["today","🏠","Aujourd’hui"],["stars","⭐","Étoiles"],["ask","💬","Demandes"],["me","🎨","Moi"],["parent","🔒","Parent"]];
+  function add(p,ids){ids.forEach(function(i){var e=typeof i==="string"?$(i):i;if(e)panels[p].appendChild(e)})}
+  var parentDet=$("parent"),potSec=document.querySelector("section.pot"),secs=document.querySelectorAll("details.sec");
+  var foot=document.querySelector(".foot"),notif=$("notif"),bgph=$("bgph"),fx=$("fx");
+  var pray=mk("div","prayStrip");pray.setAttribute("aria-label","Mes prières du jour");
+  add("today",["clock","late","dayMsg","askBox",document.querySelector("section.card"),"next",pray,document.querySelector(".weekbar"),document.querySelector("#todayWk").parentNode,"days","dayTitle",document.querySelector("h2#dayTitle+.bar"),"pauseBanner","list",document.querySelector(".daynav"),"perso"]);
+  add("stars",[potSec,secs[0],secs[1]]);
+  add("ask",["needsBox","extraSec","helpSec"]);
+  add("me",["lookBox","pauseBox",notif,foot]);
+  add("parent",[parentDet]);
+  main.insertBefore(top,main.firstChild);
+  ["today","stars","ask","me","parent"].forEach(function(k){main.appendChild(panels[k])});
+  var head={stars:"Mes étoiles",ask:"Mes demandes",me:"Mon espace",parent:"Espace parent"};
+  ["stars","ask","me"].forEach(function(k){var h=mk("div",null,"tabhead");h.textContent=head[k];panels[k].insertBefore(h,panels[k].firstChild)});
+  [parentDet,$("needsBox"),$("lookBox"),secs[0],secs[1]].forEach(function(d){
+    if(!d)return;d.classList.add("flat");d.open=true;
+    d.addEventListener("toggle",function(){if(!d.open)d.open=true});
+  });
+  // barre du bas
+  var nav=mk("nav","tabbar");nav.setAttribute("aria-label","Navigation");var tl=mk("div",null,"tabs");tl.setAttribute("role","tablist");nav.appendChild(tl);
+  var cur="today",btns={};
+  tabs.forEach(function(t){
+    var b=mk("button");b.type="button";b.setAttribute("role","tab");b.innerHTML='<span class="ti" aria-hidden="true">'+t[1]+'</span><span>'+t[2]+'</span>';
+    b.onclick=function(){show(t[0],true)};tl.appendChild(b);btns[t[0]]=b});
+  document.body.appendChild(nav);
+  function show(k,scroll){
+    cur=k;try{sessionStorage.setItem("edt-tab",k)}catch(e){}
+    Object.keys(panels).forEach(function(p){panels[p].hidden=(p!==k);btns[p].setAttribute("aria-selected",p===k?"true":"false")});
+    if(scroll)window.scrollTo(0,0);
+  }
+  var st="today";try{st=sessionStorage.getItem("edt-tab")||"today"}catch(e){}
+  show(panels[st]?st:"today",false);
+  // pastille « à valider » sur l'onglet Parent
+  function badge(){
+    var m=/·\s*(\d+)/.exec($("parentSum").textContent||""),old=btns.parent.querySelector(".tb");if(old)old.remove();
+    if(m){var b=mk("span",null,"tb");b.textContent=m[1];btns.parent.appendChild(b)}
+  }
+  new MutationObserver(badge).observe($("parentSum"),{childList:true,characterData:true,subtree:true});badge();
+  // lignes de tâches : options cachées derrière « ⋯ »
+  var list=$("list"),busy=false;
+  function tidy(){
+    if(busy)return;busy=true;
+    Array.prototype.forEach.call(list.children,function(li){
+      if(li.dataset.tidy)return;li.dataset.tidy="1";
+      var sec=[];
+      Array.prototype.forEach.call(li.children,function(c){
+        if(c.matches("button.link,button.grip,.acts")&&!/^Je ne peux pas/.test(c.textContent))sec.push(c);
+      });
+      if(!sec.length)return;
+      var more=mk("div",null,"more");sec.forEach(function(c){more.appendChild(c)});
+      var tg=mk("button",null,"moretog");tg.type="button";tg.textContent="⋯";tg.setAttribute("aria-label","Options de cette tâche");tg.setAttribute("aria-expanded","false");
+      tg.onclick=function(){var o=li.classList.toggle("open");tg.setAttribute("aria-expanded",o?"true":"false")};
+      li.appendChild(tg);li.appendChild(more);
+    });
+    // bandeau des prières
+    pray.innerHTML="";
+    var items=list.querySelectorAll("li.c-pray");
+    pray.hidden=!items.length;
+    Array.prototype.forEach.call(items,function(li){
+      var lb=li.querySelector("label"),nm=(lb&&lb.firstChild?lb.firstChild.textContent:"").replace(/^Prière (de |d’)/,"").replace(/\s*\(.*$/,"");
+      var cb=li.querySelector("input[type=checkbox]"),cl=li.className;
+      var state=/\bok\b/.test(cl)||(cb&&cb.checked)?"ok":/\bpending\b/.test(cl)?"wait":/\bmissed\b|\brej\b/.test(cl)?"bad":"";
+      var b=mk("button",null,state);b.type="button";
+      b.innerHTML="<b>"+(state==="ok"?"✓":state==="wait"?"⏳":state==="bad"?"✗":"○")+"</b><span></span>";b.lastChild.textContent=nm;
+      b.onclick=function(){li.scrollIntoView({block:"center",behavior:"smooth"})};pray.appendChild(b);
+    });
+    busy=false;
+  }
+  new MutationObserver(function(){tidy()}).observe(list,{childList:true});
+  tidy();
 })();
 </script>
 </body>
