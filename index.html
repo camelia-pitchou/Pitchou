@@ -1093,8 +1093,8 @@ function hmMin(t){var a=t.split(":");return (+a[0])*60+(+a[1])}
   function buildExtraPanel(u){
     var p=$("extraPanel"),d=dateKey(todayIdx),m=u.log[d]||{};p.innerHTML="";
     var ch=state.extra.choices;
-    if(!ch.length){p.appendChild(el("p","note","Aucune proposition disponible pour aujourd’hui."));return}
     var ul=el("ul");
+    if(!ch.length)p.appendChild(el("p","note","Aucune proposition pour l’instant : tu peux écrire la tienne ci-dessous."));
     ch.forEach(function(c){
       var li=el("li"),w=el("div","rw",c[0]);w.appendChild(el("small",null,c[1]+" min"));li.appendChild(w);
       li.appendChild(btn("Je m’en occupe","btn2",function(){
@@ -1107,6 +1107,22 @@ function hmMin(t){var a=t.split(":");return (+a[0])*60+(+a[1])}
       ul.appendChild(li);
     });
     p.appendChild(ul);
+    var cf=el("form","form"),ct=el("input"),cr=el("div","row"),cd=el("select"),cs=el("button","btn","Je m’en occupe");
+    cf.appendChild(el("h4","lib","Ma propre tâche"));
+    ct.type="text";ct.maxLength=80;ct.placeholder="Ex. : ranger le garage, aider ma petite sœur…";ct.setAttribute("aria-label","Ma tâche supplémentaire");
+    [10,15,20,30,45,60,90].forEach(function(n){var o=el("option",null,n+" min");o.value=String(n);if(n===20)o.selected=true;cd.appendChild(o)});
+    cd.setAttribute("aria-label","Durée");cs.type="submit";
+    cr.appendChild(cd);cr.appendChild(cs);cf.appendChild(ct);cf.appendChild(cr);
+    cf.onsubmit=function(ev){
+      ev.preventDefault();
+      var nm0=ct.value.trim();if(nm0.length<2){toast("Écris ta tâche (2 lettres minimum).");return}
+      if(!clockOk())return;
+      var dur=parseInt(cd.value,10)||20,mm=u.log[d]||{};u.log[d]=mm;
+      var s0=Math.floor(nowMin()/5)*5,e0=Math.min(s0+dur,23*60+59);
+      mm[uid("x")]={extra:true,name:nm0.slice(0,80),st:"open",at:Date.now(),pts:0,dur:dur,min:Math.max(5,Math.round(dur/2)),start:toStr(s0),end:toStr(e0),n:0};
+      p.hidden=true;save();toast("Ajoutée à ton planning à "+toStr(s0)+". Coche-la quand c’est fait.");render();
+    };
+    p.appendChild(cf);
   }
   function renderHelp(u,good){
     var sec=$("helpSec"),today=ymd(new Date());
@@ -1189,7 +1205,7 @@ function hmMin(t){var a=t.split(":");return (+a[0])*60+(+a[1])}
     var sec=$("extraSec");sec.hidden=(selKey()!==ymd(new Date()));if(sec.hidden)return;
     var d=dateKey(todayIdx),m=u.log[d]||{};$("extraList").innerHTML="";
     var cnt=Object.keys(m).filter(function(id){return m[id].extra}).length;
-    $("extraBtn").disabled=!good||!state.extra.choices.length;
+    $("extraBtn").disabled=!good;
     $("extraBtn").textContent="+ Choisir une tâche supplémentaire";
     $("extraNote").textContent="Des coups de main en plus de ton planning, quand tu veux, même à l’avance. Elles s’ajoutent à ta cagnotte pour répondre à tes besoins : "+poolAvail(u)+" tâche"+(poolAvail(u)>1?"s":"")+" disponible"+(poolAvail(u)>1?"s":"")+".";
     if(!$("extraPanel").hidden)buildExtraPanel(u);
