@@ -205,7 +205,7 @@ details.flat>summary::after{content:none!important}
 .card{padding:12px 14px}
 .dragHint,#dragHint{display:none!important}
 #naflStrip{display:flex;gap:6px;margin:-6px 0 12px;overflow-x:auto;padding:2px 0;align-items:stretch}
-#naflStrip .nl{flex:none;align-self:center;font-size:.72rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding-right:2px}
+#naflStrip .nl{position:sticky;left:0;background:var(--bg);z-index:1;flex:none;align-self:center;font-size:.72rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding-right:2px}
 #naflStrip button{flex:1 0 auto;min-width:64px;border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:6px 8px;font-weight:800;font-size:.78rem;min-height:50px;display:flex;flex-direction:column;align-items:center;gap:2px}
 #naflStrip button b{font-size:1.05rem;line-height:1}
 #naflStrip button.ok{border-color:var(--good);color:var(--good)}
@@ -2290,6 +2290,18 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
     });
     if(ch)save();
   }
+  window.__naflAdd=function(k){
+    var u=cur(),td=ymd(new Date()),dk=selKey();
+    if(dk!==td)return "Les prières en plus se valident le jour même.";
+    var d=NAFLK.filter(function(z){return z[0]===k})[0];if(!d)return "Prière inconnue.";
+    var p=dayTasksFor(u,td).filter(function(t){return t.prayer&&t.id===d[3]})[0];
+    if(!p)return "La prière liée n’est pas dans ton planning aujourd’hui.";
+    var id="n-"+k;u.log[td]=u.log[td]||{};var ex=u.log[td][id];
+    if(ex&&ex.st!=="undone")return "";
+    var s0=Math.max(0,toMin(p.start)+d[4]),e0=Math.min(s0+d[2],23*60+59);
+    u.log[td][id]={extra:true,nafl:true,name:d[1],st:"open",at:Date.now(),pts:0,dur:d[2],min:Math.max(3,Math.round(d[2]/2)),start:toStr(s0),end:toStr(e0),n:0};
+    save();render();return "";
+  };
   function render(skipParent){
     var u=cur(),good=clockOk(),fr=false;
     if(clockOk())ensureNafl();
@@ -2567,24 +2579,33 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
     });
     // bandeau des prières en plus
     nafl.innerHTML="";
-    var SH={"Sunna du Fajr": "Sunna Fajr", "Sunna du Dhuhr": "Sunna Dhuhr", "Sunna du Maghrib": "Sunna Maghrib", "Sunna de l’Isha": "Sunna Isha", "Chafa et Witr": "Chafa · Witr", "Tahajjud (prière de la nuit)": "Tahajjud"};
-    var rows=[];
+    var SH=[["sfajr","Sunna du Fajr","Sunna Fajr"],["sdhuhr","Sunna du Dhuhr","Sunna Dhuhr"],["smaghrib","Sunna du Maghrib","Sunna Maghrib"],["sisha","Sunna de l’Isha","Sunna Isha"],["witr","Chafa et Witr","Chafa · Witr"],["tahajjud","Tahajjud (prière de la nuit)","Tahajjud"]];
+    var rowBy={};
     Array.prototype.forEach.call(list.children,function(li){
       var lb=li.querySelector("label"),nm=lb&&lb.firstChild?lb.firstChild.textContent:"";
-      if(SH[nm])rows.push([li,nm]);
+      rowBy[nm]=li;
     });
-    nafl.hidden=!rows.length;
-    if(rows.length){var hd=mk("span",null,"nl");hd.textContent="En plus";nafl.appendChild(hd)}
-    rows.forEach(function(x){
-      var li=x[0],cb=li.querySelector("input[type=checkbox]"),cl=li.className;
-      var state=/\bok\b/.test(cl)?"ok":(/\bpending\b/.test(cl)||(cb&&cb.checked))?"wait":"";
+    nafl.hidden=false;
+    var hd=mk("span",null,"nl");hd.textContent="En plus";nafl.appendChild(hd);
+    function say(m){var tt=$("toast");if(tt&&m){tt.textContent=m;tt.hidden=false;clearTimeout(window.__pt);window.__pt=setTimeout(function(){tt.hidden=true},2600)}}
+    SH.forEach(function(x){
+      var li=rowBy[x[1]],cb=li&&li.querySelector("input[type=checkbox]"),cl=li?li.className:"";
+      var state=!li?"":/\bok\b/.test(cl)?"ok":(/\bpending\b/.test(cl)||(cb&&cb.checked))?"wait":"";
       var b=mk("button",null,state);b.type="button";
-      b.innerHTML="<b>"+(state==="ok"?"✓":state==="wait"?"⏳":"○")+"</b><span></span>";b.lastChild.textContent=SH[x[1]];
-      b.setAttribute("aria-label",x[1]+(state==="ok"?", validée":state==="wait"?", en attente de validation":", appuyer pour cocher"));
+      b.innerHTML="<b>"+(state==="ok"?"✓":state==="wait"?"⏳":"○")+"</b><span></span>";b.lastChild.textContent=x[2];
+      b.setAttribute("aria-label",x[1]+(state==="ok"?", validée":state==="wait"?", en attente de validation":", appuyer pour valider"));
       b.onclick=function(){
+        if(state==="ok"){say("Déjà validée ✓");return}
+        if(!li){
+          var m=window.__naflAdd&&window.__naflAdd(x[0]);if(m){say(m);return}
+          setTimeout(function(){
+            var l2=null;Array.prototype.forEach.call(list.children,function(q){var lb=q.querySelector("label");if(lb&&lb.firstChild&&lb.firstChild.textContent===x[1])l2=q});
+            var c2=l2&&l2.querySelector("input[type=checkbox]");
+            if(c2&&!c2.disabled)c2.click();else{var sm=l2&&l2.querySelector("label small");say((sm&&sm.textContent)||"Ajoutée à ton planning.")}
+          },120);return;
+        }
         if(cb&&!cb.disabled){cb.click();return}
-        var sm=li.querySelector("label small"),tt=$("toast");
-        if(tt){tt.textContent=state==="ok"?"Déjà validée ✓":(sm&&sm.textContent)||"Pas possible pour l’instant.";tt.hidden=false;clearTimeout(window.__pt);window.__pt=setTimeout(function(){tt.hidden=true},2600)}
+        var sm=li.querySelector("label small");say((sm&&sm.textContent)||"Pas possible pour l’instant.");
       };
       nafl.appendChild(b);
     });
