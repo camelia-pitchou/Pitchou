@@ -189,6 +189,8 @@ main{padding-bottom:96px}
 #topbar{position:sticky;top:0;z-index:15;background:var(--bg);padding:8px 0 6px;margin:0 0 6px}
 #topbar .users{margin:0}
 .tabpanel[hidden]{display:none}
+#fab{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:29;width:58px;height:58px;border-radius:50%;background:var(--accent);color:var(--accent-text,#fff);font-size:2rem;line-height:1;font-weight:800;border:0;box-shadow:0 4px 14px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;padding:0 0 3px}
+#fab[hidden]{display:none}
 #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;background:var(--surface);border-top:2px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
 #tabbar .tabs{display:flex;width:100%;max-width:640px;gap:2px}
 #tabbar button{flex:1;background:transparent;border:0;border-radius:14px;padding:6px 2px 4px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font-weight:800;font-size:.72rem;position:relative}
@@ -202,6 +204,12 @@ details.flat>summary::after{content:none!important}
 .hero{font-size:1.05rem;margin:0 0 10px;padding:2px 0 2px 10px;border-left-width:5px}
 .card{padding:12px 14px}
 .dragHint,#dragHint{display:none!important}
+#naflStrip{display:flex;gap:6px;margin:-6px 0 12px;overflow-x:auto;padding:2px 0;align-items:stretch}
+#naflStrip .nl{flex:none;align-self:center;font-size:.72rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding-right:2px}
+#naflStrip button{flex:1 0 auto;min-width:64px;border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:6px 8px;font-weight:800;font-size:.78rem;min-height:50px;display:flex;flex-direction:column;align-items:center;gap:2px}
+#naflStrip button b{font-size:1.05rem;line-height:1}
+#naflStrip button.ok{border-color:var(--good);color:var(--good)}
+#naflStrip button.wait{border-color:var(--star)}
 #prayStrip{display:flex;gap:6px;margin:0 0 12px;overflow-x:auto;padding:2px 0}
 #prayStrip button{flex:1 0 auto;min-width:56px;border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:6px 8px;font-weight:800;font-size:.8rem;min-height:52px;display:flex;flex-direction:column;align-items:center;gap:2px}
 #prayStrip button b{font-size:1.1rem;line-height:1}
@@ -264,7 +272,7 @@ li input[type=checkbox]{width:32px;height:32px}
   <button class="link" id="notif" type="button" hidden>Activer les notifications</button>
 
   <details id="perso">
-    <summary id="persoSum">Ajouter une tâche personnelle (sans étoile)</summary>
+    <summary id="persoSum">Ajouter à mon organisation</summary>
     <form class="form" id="persoForm">
       <input type="text" id="pName" placeholder="Ex. : rendez-vous, sport, lecture" aria-label="Nom de la tâche" maxlength="80" autocomplete="off">
       <div class="row"><label for="pStart">De</label><input type="time" id="pStart"><label for="pEnd">à</label><input type="time" id="pEnd"></div>
@@ -287,6 +295,7 @@ li input[type=checkbox]{width:32px;height:32px}
       <p class="note">Ces tâches n’ont pas d’étoiles : elles servent à t’organiser. Tu peux aussi modifier les tâches sans étoile de la liste.</p>
     </form>
   </details>
+  <section id="orgBox"><h3 id="orgHead" class="lib"></h3><ul id="orgList"></ul><p id="orgEmpty" class="note">Rien pour l’instant. Ajoute ici ce que tu veux faire ce jour-là : ça s’ajoute tout seul à ton planning.</p></section>
 
   <details id="pauseBox" hidden>
     <summary>Pause des prières</summary>
@@ -763,7 +772,7 @@ function hmMin(t){var a=t.split(":");return (+a[0])*60+(+a[1])}
 
   function cleanTask(t){
     var o={id:t.id,day:t.day,start:t.start,end:t.end,text:t.text,pts:(typeof t.pts==="number"?t.pts:ptsFor(t.text||""))};
-    if(t.date)o.date=t.date;if(t.from)o.from=t.from;return o;
+    if(t.date)o.date=t.date;if(t.from)o.from=t.from;if(t.org)o.org=true;return o;
   }
   var NAFLK=[["sfajr","Sunna du Fajr",5,"p-fajr",-10],["sdhuhr","Sunna du Dhuhr",10,"p-dhuhr",10],["smaghrib","Sunna du Maghrib",5,"p-maghrib",10],["sisha","Sunna de l’Isha",5,"p-isha",10],["witr","Chafa et Witr",10,"p-isha",20],["tahajjud","Tahajjud (prière de la nuit)",20,"p-fajr",-40]];
   function cleanNafl(x){
@@ -1187,9 +1196,22 @@ function hmMin(t){var a=t.split(":");return (+a[0])*60+(+a[1])}
   function resetPerso(){
     editing=null;editDate=null;$("pName").value="";$("pStart").value="";$("pEnd").value="";
     $("pSave").textContent="Ajouter";$("pCancel").hidden=true;$("pDel").hidden=true;$("pRepRow").hidden=false;$("moveBlock").hidden=true;
-    $("persoSum").textContent="Ajouter une tâche personnelle (sans étoile)";$("repBlock").hidden=true;
+    $("persoSum").textContent="Ajouter à mon organisation";$("repBlock").hidden=true;
+  }
+  function renderOrg(u){
+    var ol=$("orgList");if(!ol)return;
+    var k=selKey(),ds=parseYmd(k);ol.innerHTML="";
+    $("orgHead").textContent="Mon organisation · "+DAYS[dayIdxOf(k)]+" "+ds.getDate()+" "+ds.toLocaleDateString("fr-FR",{month:"long"});
+    var ts=dayTasksFor(u,k).filter(function(t){return t.org});
+    $("orgEmpty").hidden=!!ts.length;
+    ts.forEach(function(t){
+      var li=el("li","c-other"),w=el("div","rw",t.text);w.appendChild(el("small",null,t.start+" – "+t.end+(t.date?"":" · chaque semaine")));li.appendChild(w);
+      li.appendChild(btn("Modifier","link",function(){openPerso(t);try{$("persoForm").scrollIntoView({block:"center"})}catch(e){}}));
+      ol.appendChild(li);
+    });
   }
   function renderPerso(){
+    renderOrg(cur());
     var sel=$("pRep"),prev=sel.value||"once",ds=parseYmd(selKey());sel.innerHTML="";
     [["once","Ce jour seulement ("+ds.getDate()+" "+ds.toLocaleDateString("fr-FR",{month:"long"})+")"],["weekly","Chaque semaine, le "+DAYS[selDay].toLowerCase()]].forEach(function(o){
       var op=el("option",null,o[1]);op.value=o[0];if(o[0]===prev)op.selected=true;sel.appendChild(op);
@@ -1456,7 +1478,7 @@ function renderNeeds(u){
       st.setProperty("--accent-text",dark?"#12112a":"#ffffff");
     }
     STARCH=L.star||"★";st.setProperty("--starch",'"'+STARCH+' "');
-    b.style.fontSize=(L.size==="s"?"14.5px":L.size==="l"?"18px":"16px");
+    de.style.fontSize=(L.size==="s"?"14.5px":L.size==="l"?"19px":L.size==="xl"?"22px":"16px");b.style.fontSize="";
     var img="",bgp=L.bgp||"aucun";
     b.style.backgroundSize="";b.style.backgroundAttachment="";b.style.backgroundPosition="";b.style.backgroundRepeat="";
     var bp=$("bgph");if(bp){bp.style.backgroundImage="";bp.hidden=true}
@@ -1550,7 +1572,7 @@ function renderNeeds(u){
     g=grid("Écriture");
     [["rond","Ronde"],["ecole","✏️ École"],["machine","Machine"],["classique","Classique"]].forEach(function(z){opt(g,z[1],(L.font||"rond")===z[0],function(){setLook(u,{font:z[0]})})});
     g=grid("Taille du texte");
-    [["s","Petit"],["n","Normal"],["l","Grand"]].forEach(function(z){opt(g,z[1],(L.size||"n")===z[0],function(){setLook(u,{size:z[0]})})});
+    [["s","Petit"],["n","Normal"],["l","Grand"],["xl","Très grand"]].forEach(function(z){opt(g,z[1],(L.size||"n")===z[0],function(){setLook(u,{size:z[0]})})});
     g=grid("Ton des messages");
     [["doux","Doux"],["normal","Normal"],["rigolo","Rigolo"],["sportif","Sportif"]].forEach(function(z){opt(g,z[1],(L.tone||"normal")===z[0],function(){setLook(u,{tone:z[0]})})});
     body.appendChild(el("p","note","Les éléments 🔒 se débloquent en montant de niveau avec tes étoiles."));
@@ -2307,7 +2329,7 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
       var t=u.tasks.find(function(x){return x.id===editing});
       if(t&&(t.pts===0||parentOn())){t.text=name.slice(0,80);t.start=st;t.end=en}
     }else{
-      var k=selKey(),t2={id:uid("t"),day:dayIdxOf(k),start:st,end:en,text:name.slice(0,80),pts:0};
+      var k=selKey(),t2={id:uid("t"),day:dayIdxOf(k),start:st,end:en,text:name.slice(0,80),pts:0,org:true};
       if($("pRep").value==="weekly")t2.from=k;else t2.date=k;
       u.tasks.push(t2);
     }
@@ -2460,22 +2482,25 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
   function mk(tag,id,cls){var e=document.createElement(tag);if(id)e.id=id;if(cls)e.className=cls;return e}
   // en-tête collant : prénoms + mode parent
   var top=mk("div","topbar");top.appendChild($("users"));top.appendChild($("pmode"));
-  var panels={today:mk("section","tab-today","tabpanel"),stars:mk("section","tab-stars","tabpanel"),ask:mk("section","tab-ask","tabpanel"),me:mk("section","tab-me","tabpanel"),parent:mk("section","tab-parent","tabpanel")};
-  var tabs=[["today","🏠","Aujourd’hui"],["stars","⭐","Étoiles"],["ask","💬","Demandes"],["me","🎨","Moi"],["parent","🔒","Parent"]];
+  var panels={today:mk("section","tab-today","tabpanel"),org:mk("section","tab-org","tabpanel"),stars:mk("section","tab-stars","tabpanel"),ask:mk("section","tab-ask","tabpanel"),me:mk("section","tab-me","tabpanel"),parent:mk("section","tab-parent","tabpanel")};
+  var tabs=[["today","🏠","Aujourd’hui"],["org","📝","Organiser"],["stars","⭐","Étoiles"],["ask","💬","Demandes"],["me","🎨","Moi"],["parent","🔒","Parent"]];
   function add(p,ids){ids.forEach(function(i){var e=typeof i==="string"?$(i):i;if(e)panels[p].appendChild(e)})}
   var parentDet=$("parent"),potSec=document.querySelector("section.pot"),secs=document.querySelectorAll("details.sec");
   var foot=document.querySelector(".foot"),notif=$("notif"),bgph=$("bgph"),fx=$("fx");
   var pray=mk("div","prayStrip");pray.setAttribute("aria-label","Mes prières du jour");
-  add("today",["clock","late","dayMsg","askBox",document.querySelector("section.card"),"next",pray,document.querySelector(".weekbar"),document.querySelector("#todayWk").parentNode,"days","dayTitle",document.querySelector("h2#dayTitle+.bar"),"pauseBanner","list",document.querySelector(".daynav"),"perso"]);
+  var nafl=mk("div","naflStrip");nafl.setAttribute("aria-label","Mes prières en plus du jour");
+  add("today",["clock","late","dayMsg","askBox",document.querySelector("section.card"),"next",pray,nafl,document.querySelector(".weekbar"),document.querySelector("#todayWk").parentNode,"days","dayTitle",document.querySelector("h2#dayTitle+.bar"),"pauseBanner","list",document.querySelector(".daynav")]);
+  (function(){var nv=mk("div",null,"daynav");[["‹ Jour précédent","prevDay"],["Aujourd’hui","todayDay"],["Jour suivant ›","nextDay"]].forEach(function(x){var b=mk("button",null,"btn2");b.type="button";b.textContent=x[0];b.onclick=function(){$(x[1]).click();window.scrollTo(0,0)};nv.appendChild(b)});panels.org.appendChild(nv)})();
+  add("org",["orgBox","perso"]);
   add("stars",[potSec,secs[0],secs[1]]);
   add("ask",["needsBox","extraSec","helpSec"]);
   add("me",["lookBox","pauseBox",notif,foot]);
   add("parent",[parentDet]);
   main.insertBefore(top,main.firstChild);
-  ["today","stars","ask","me","parent"].forEach(function(k){main.appendChild(panels[k])});
-  var head={stars:"Mes étoiles",ask:"Mes demandes",me:"Mon espace",parent:"Espace parent"};
-  ["stars","ask","me"].forEach(function(k){var h=mk("div",null,"tabhead");h.textContent=head[k];panels[k].insertBefore(h,panels[k].firstChild)});
-  [parentDet,$("needsBox"),$("lookBox"),secs[0],secs[1]].forEach(function(d){
+  ["today","org","stars","ask","me","parent"].forEach(function(k){main.appendChild(panels[k])});
+  var head={org:"Mon organisation",stars:"Mes étoiles",ask:"Mes demandes",me:"Mon espace",parent:"Espace parent"};
+  ["org","stars","ask","me"].forEach(function(k){var h=mk("div",null,"tabhead");h.textContent=head[k];panels[k].insertBefore(h,panels[k].firstChild)});
+  [parentDet,$("perso"),$("needsBox"),$("lookBox"),secs[0],secs[1]].forEach(function(d){
     if(!d)return;d.classList.add("flat");d.open=true;
     d.addEventListener("toggle",function(){if(!d.open)d.open=true});
   });
@@ -2486,8 +2511,16 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
     var b=mk("button");b.type="button";b.setAttribute("role","tab");b.innerHTML='<span class="ti" aria-hidden="true">'+t[1]+'</span><span>'+t[2]+'</span>';
     b.onclick=function(){show(t[0],true)};tl.appendChild(b);btns[t[0]]=b});
   document.body.appendChild(nav);
+  var fab=mk("button","fab");fab.type="button";fab.textContent="+";fab.setAttribute("aria-label","Ajouter une tâche à mon organisation");document.body.appendChild(fab);
+  fab.onclick=function(){
+    show("org",false);
+    var c=$("pCancel");if(c&&!c.hidden)c.click();
+    var f=$("persoForm");try{f.scrollIntoView({block:"center",behavior:"smooth"})}catch(e){}
+    setTimeout(function(){var n=$("pName");if(n)n.focus({preventScroll:true})},250);
+  };
   function show(k,scroll){
     cur=k;try{sessionStorage.setItem("edt-tab",k)}catch(e){}
+    if(typeof fab!=="undefined"&&fab)fab.hidden=!(k==="today"||k==="org");
     Object.keys(panels).forEach(function(p){panels[p].hidden=(p!==k);btns[p].setAttribute("aria-selected",p===k?"true":"false")});
     if(scroll)window.scrollTo(0,0);
   }
@@ -2531,6 +2564,29 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
         var sm=li.querySelector("label small"),tt=$("toast");
         if(tt){tt.textContent=(state==="ok"?"Déjà validée ✓":(sm&&sm.textContent)||"Pas possible pour l’instant.");tt.hidden=false;clearTimeout(window.__pt);window.__pt=setTimeout(function(){tt.hidden=true},2600)}
       };pray.appendChild(b);
+    });
+    // bandeau des prières en plus
+    nafl.innerHTML="";
+    var SH={"Sunna du Fajr": "Sunna Fajr", "Sunna du Dhuhr": "Sunna Dhuhr", "Sunna du Maghrib": "Sunna Maghrib", "Sunna de l’Isha": "Sunna Isha", "Chafa et Witr": "Chafa · Witr", "Tahajjud (prière de la nuit)": "Tahajjud"};
+    var rows=[];
+    Array.prototype.forEach.call(list.children,function(li){
+      var lb=li.querySelector("label"),nm=lb&&lb.firstChild?lb.firstChild.textContent:"";
+      if(SH[nm])rows.push([li,nm]);
+    });
+    nafl.hidden=!rows.length;
+    if(rows.length){var hd=mk("span",null,"nl");hd.textContent="En plus";nafl.appendChild(hd)}
+    rows.forEach(function(x){
+      var li=x[0],cb=li.querySelector("input[type=checkbox]"),cl=li.className;
+      var state=/\bok\b/.test(cl)?"ok":(/\bpending\b/.test(cl)||(cb&&cb.checked))?"wait":"";
+      var b=mk("button",null,state);b.type="button";
+      b.innerHTML="<b>"+(state==="ok"?"✓":state==="wait"?"⏳":"○")+"</b><span></span>";b.lastChild.textContent=SH[x[1]];
+      b.setAttribute("aria-label",x[1]+(state==="ok"?", validée":state==="wait"?", en attente de validation":", appuyer pour cocher"));
+      b.onclick=function(){
+        if(cb&&!cb.disabled){cb.click();return}
+        var sm=li.querySelector("label small"),tt=$("toast");
+        if(tt){tt.textContent=state==="ok"?"Déjà validée ✓":(sm&&sm.textContent)||"Pas possible pour l’instant.";tt.hidden=false;clearTimeout(window.__pt);window.__pt=setTimeout(function(){tt.hidden=true},2600)}
+      };
+      nafl.appendChild(b);
     });
     busy=false;
   }
