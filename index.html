@@ -281,7 +281,7 @@ li input[type=checkbox]{width:32px;height:32px}
   <div class="daynav"><button class="btn2" id="prevDay" type="button">‹ Jour précédent</button><button class="btn2" id="todayDay" type="button">Aujourd’hui</button><button class="btn2" id="nextDay" type="button">Jour suivant ›</button></div>
   <div id="bgph" aria-hidden="true"></div>
   <div id="fx" aria-hidden="true"></div>
-  <div class="foot"><span id="count"></span><span id="sync" role="status"></span><span id="ver" style="display:block;opacity:.6;font-size:.72rem">Version 29 · 3 déc.</span></div>
+  <div class="foot"><span id="count"></span><span id="sync" role="status"></span><span id="ver" style="display:block;opacity:.6;font-size:.72rem">Version 31 · 3 déc.</span></div>
   <button class="link" id="notif" type="button" hidden>Activer les notifications</button>
 
   <details id="perso">
@@ -1754,7 +1754,7 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
   function reqStatus(u,q){return (q.st==="goal"&&reqProgress(u,q)>=q.goal)?"ready":q.st}
   function activeNeeds(u){return (u.reqs||[]).filter(function(q){return q.st==="goal"&&reqProgress(u,q)<q.goal})}
   function pushFollowing(u,date,tid){
-    var list=dayTasksFor(u,date).filter(function(x){return !x.extra}),i0=-1,k;
+    var list=dayTasksFor(u,date).filter(function(x){return !x.extra}).sort(function(a,b){return toMin(a.start)-toMin(b.start)||(a.id===tid?-1:(b.id===tid?1:0))}),i0=-1,k;
     for(k=0;k<list.length;k++)if(list[k].id===tid){i0=k;break}
     if(i0<0)return 0;
     var cursor=toMin(list[i0].end),n=0;
@@ -1802,13 +1802,31 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
     var en=st+dur;if(en>23*60+59){st=23*60+59-dur;en=23*60+59}
     if(st<now){toast("Pas assez de place dans la journée pour déplacer cette tâche.");return}
     if(toStr(st)===t.start){render();return}
-    if(t.extra){var ee=u.log[date]&&u.log[date][t.id];if(!ee)return;ee.start=toStr(st);ee.end=toStr(en);ee.n=(ee.n||0)+1}
-    else{
-      u.moves=u.moves||{};var mm=(u.moves[date]=u.moves[date]||{}),o=mm[t.id];
-      mm[t.id]={start:toStr(st),end:toStr(en),from:(o&&o.from)||t.origStart||t.start,n:((o&&o.n)||0)+1,at:Date.now()};
-      var lim=addDays(todayK,-60);Object.keys(u.moves).forEach(function(k){if(k<lim)delete u.moves[k]});
+    var base=t.extra?null:u.tasks.filter(function(x){return x.id===t.id})[0];
+    function apply(mode){
+      var sh=0;
+      if(t.extra){var ee=u.log[date]&&u.log[date][t.id];if(!ee)return;ee.start=toStr(st);ee.end=toStr(en);ee.n=(ee.n||0)+1}
+      else if(mode==="all"&&base){
+        base.start=toStr(st);base.end=toStr(en);
+        if(u.moves&&u.moves[date]&&u.moves[date][t.id])delete u.moves[date][t.id];
+        sh+=pushBase(u,base);sh+=pushFollowing(u,date,t.id);
+      }else{
+        u.moves=u.moves||{};var mm=(u.moves[date]=u.moves[date]||{}),o=mm[t.id];
+        mm[t.id]={start:toStr(st),end:toStr(en),from:(o&&o.from)||t.origStart||t.start,n:((o&&o.n)||0)+1,at:Date.now()};
+        var lim=addDays(todayK,-60);Object.keys(u.moves).forEach(function(k){if(k<lim)delete u.moves[k]});
+        sh+=pushFollowing(u,date,t.id);
+      }
+      save();toast((mode==="all"?"Déplacée à "+toStr(st)+" pour toutes les semaines.":"Déplacée à "+toStr(st)+(base&&!base.date?" pour aujourd’hui seulement.":"."))+(sh?" "+sh+" tâche"+(sh>1?"s":"")+" suivante"+(sh>1?"s":"")+" décalée"+(sh>1?"s":"")+".":""));render();
     }
-    save();toast("Déplacée à "+toStr(st)+".");render();
+    if(base&&!base.date){
+      askChoice("« "+t.text+" » se répète chaque semaine. Appliquer ce déplacement et le décalage des tâches suivantes…",[
+        {label:"Seulement aujourd’hui",cls:"btn",fn:function(){apply("today")}},
+        {label:"Définitivement (toutes les semaines)",cls:"btn2",fn:function(){apply("all")}},
+        {label:"Annuler",cls:"link",fn:function(){render()}}
+      ]);
+      return;
+    }
+    apply("today");
   }
   function renderList(u,clockGood){
     var date=selKey(),todayK=ymd(new Date()),tasks=allTasksFor(u,date),list=$("list"),dl=parseYmd(date).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
