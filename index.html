@@ -979,7 +979,8 @@ function hmMin(t){var a=t.split(":");return (+a[0])*60+(+a[1])}
 
   // ---- Code parent ----
   function parentOn(){return !!state.pin&&Date.now()<parentUntil}
-  function touch(){parentUntil=Date.now()+300000}
+  function touch(){if(parentOn())parentUntil=Date.now()+300000}
+  function unlockP(){parentUntil=Date.now()+300000}
   async function hashPin(pin,salt){
     var data=new TextEncoder().encode(salt+":"+pin);
     if(window.crypto&&window.crypto.subtle){
@@ -1887,7 +1888,7 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
         ev.preventDefault();
         if(!/^\d{4,8}$/.test(a.value)){msg(box,"Le code doit contenir 4 à 8 chiffres.");return}
         if(a.value!==b.value){msg(box,"Les deux codes sont différents.");return}
-        var salt=uid("s");state.pin={s:salt,h:await hashPin(a.value,salt)};touch();save();render();
+        var salt=uid("s");state.pin={s:salt,h:await hashPin(a.value,salt)};unlockP();save();render();
       };
       box.appendChild(f);return;
     }
@@ -1898,7 +1899,7 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
         ev.preventDefault();
         var tr=tries();if(tr.until&&Date.now()<tr.until){msg(box,"Trop d’essais. Réessayez dans "+Math.ceil((tr.until-Date.now())/1000)+" secondes.");return}
         var h=await hashPin(i.value,state.pin.s);
-        if(h===state.pin.h){lset(TRYKEY,"{}");touch();render()}
+        if(h===state.pin.h){lset(TRYKEY,"{}");unlockP();render()}
         else{var n=(tr.n||0)+1,o={n:n};if(n>=3){o={n:0,until:Date.now()+60000}}lset(TRYKEY,JSON.stringify(o));msg(box,"Code incorrect.");i.value=""}
       };
       box.appendChild(g);return;
