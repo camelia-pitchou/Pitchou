@@ -281,7 +281,7 @@ li input[type=checkbox]{width:32px;height:32px}
   <div class="daynav"><button class="btn2" id="prevDay" type="button">‹ Jour précédent</button><button class="btn2" id="todayDay" type="button">Aujourd’hui</button><button class="btn2" id="nextDay" type="button">Jour suivant ›</button></div>
   <div id="bgph" aria-hidden="true"></div>
   <div id="fx" aria-hidden="true"></div>
-  <div class="foot"><span id="count"></span><span id="sync" role="status"></span><span id="ver" style="display:block;opacity:.6;font-size:.72rem">Version 31 · 3 déc.</span></div>
+  <div class="foot"><span id="count"></span><span id="sync" role="status"></span><span id="ver" style="display:block;opacity:.6;font-size:.72rem">Version 33 · 3 déc.</span></div>
   <button class="link" id="notif" type="button" hidden>Activer les notifications</button>
 
   <details id="perso">
@@ -1843,7 +1843,7 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
       else if(e&&e.st==="rej"){cls="rej";sub=e.by?("Faite par "+e.by+" · étoile perdue"):REJMSG}
       else if(date>todayK){cls="locked";sub="jusqu’à "+t.end+" · pas encore"}
       else if(date<todayK){cls="locked";sub="jusqu’à "+t.end+(t.pts>0?" · non faite":"")}
-      else if(!started){cls="locked";sub="Commence à "+t.start}
+      else if(!started){cls="locked";sub="jusqu’à "+t.end}
       else{canCheck=clockGood;var lateT=t.pts>0&&!t.extra&&nm>=toMin(t.end);cls=lateT?"overdue":"";sub=(lateT?"À rattraper · ":"")+"jusqu’à "+t.end}
       if(cl&&cl.st==="pending")sub+=" · signalée faite par "+cl.by;
       if(e&&(e.st==="ok"||e.st==="pending")&&e.at&&t.pts>0)sub+=" · coché à "+pad(new Date(e.at).getHours())+":"+pad(new Date(e.at).getMinutes());
@@ -2215,12 +2215,12 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
           var r1=el("div","row");
           r1.appendChild(btn("Accorder","btn",function(){answer("done")}));
           r1.appendChild(btn("Refuser","btn2",function(){answer("no")}));
-          var r2=el("div","row"),gi=el("input");gi.type="number";gi.min="1";gi.max="50";gi.step="1";gi.value=String(GOALS[q.cat]||3);gi.style.width="70px";gi.setAttribute("aria-label","Nombre de tâches supplémentaires à faire");
+          var r2=el("div","row"),gi=el("input");gi.type="number";gi.min="1";gi.max="99999";gi.step="1";gi.value=String(GOALS[q.cat]||3);gi.style.width="70px";gi.setAttribute("aria-label","Nombre de tâches supplémentaires à faire");
           var pr=el("input");pr.type="number";pr.min="0";pr.max="9999";pr.step="0.01";pr.inputMode="decimal";pr.value=q.price>0?String(q.price):"";pr.placeholder="Prix €";pr.style.width="90px";pr.setAttribute("aria-label","Prix du besoin en euros");
           pr.onchange=function(){q.price=Math.min(9999,Math.max(0,parseFloat(pr.value)||0));q.vat=Date.now();touch();save()};
           var r3=el("div","row");r3.appendChild(el("label",null,"Prix"));r3.appendChild(pr);r3.appendChild(el("label",null,"€"));
           r2.appendChild(el("label",null,"Ou à gagner avec"));r2.appendChild(gi);r2.appendChild(el("label",null,"tâches supplémentaires"));
-          r2.appendChild(btn("Fixer l’objectif","btn2",function(){var n=parseInt(gi.value,10);if(isNaN(n)||n<1||n>50){toast("Indique un nombre de tâches entre 1 et 50.");return}q.st="goal";q.goal=n;q.price=Math.min(9999,Math.max(0,parseFloat(pr.value)||0));q.reply=rp.value.trim();q.vat=Date.now();lastPI=0;touch();save();toast("Objectif fixé : "+n+" tâche"+(n>1?"s":"")+" supplémentaire"+(n>1?"s":"")+" pour « "+q.text+" ». Retrouve-le dans « Besoins de "+it.u.name+" ».");render()}));
+          r2.appendChild(btn("Fixer l’objectif","btn2",function(){var n=parseInt(gi.value,10);if(isNaN(n)||n<1||n>99999){toast("Indique un nombre de tâches d’au moins 1.");return}q.st="goal";q.goal=n;q.price=Math.min(9999,Math.max(0,parseFloat(pr.value)||0));q.reply=rp.value.trim();q.vat=Date.now();lastPI=0;touch();save();toast("Objectif fixé : "+n+" tâche"+(n>1?"s":"")+" supplémentaire"+(n>1?"s":"")+" pour « "+q.text+" ». Retrouve-le dans « Besoins de "+it.u.name+" ».");render()}));
           row.appendChild(rp);row.appendChild(r3);row.appendChild(r1);row.appendChild(r2);
         }
       }
@@ -2285,18 +2285,18 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
       if(q.reply)sp.appendChild(el("small",null,"Réponse : « "+q.reply+" »"));
       row.appendChild(sp);
       var ac=el("div","row");
-      function goalIn(val){var ge=el("input");ge.type="number";ge.min="1";ge.max="50";ge.value=val?String(val):"";ge.placeholder="Nb";ge.style.width="64px";ge.setAttribute("aria-label","Nombre de tâches supplémentaires à faire");return ge}
+      function goalIn(val){var ge=el("input");ge.type="number";ge.min="1";ge.max="99999";ge.value=val?String(val):"";ge.placeholder="Nb";ge.style.width="64px";ge.setAttribute("aria-label","Nombre de tâches supplémentaires à faire");return ge}
       if(s3==="goal"||s3==="ready"){
         var ge=goalIn(q.goal);
-        ge.onchange=function(){var n=parseInt(ge.value,10);if(isNaN(n)||n<1||n>50){ge.value=String(q.goal);return}q.goal=n;q.vat=Date.now();touch();save();toast("Objectif mis à jour : "+n+" tâche"+(n>1?"s":"")+".");render()};
+        ge.onchange=function(){var n=parseInt(ge.value,10);if(isNaN(n)||n<1||n>99999){ge.value=String(q.goal);return}q.goal=n;q.vat=Date.now();touch();save();toast("Objectif mis à jour : "+n+" tâche"+(n>1?"s":"")+".");render()};
         ac.appendChild(el("label",null,"Objectif"));ac.appendChild(ge);
       }else if(s3==="new"||s3==="no"){
         var g2=goalIn(0);
         ac.appendChild(g2);
-        ac.appendChild(btn("Fixer l’objectif","btn2",function(){var n=parseInt(g2.value,10);if(isNaN(n)||n<1||n>50){toast("Indique un nombre de tâches entre 1 et 50.");return}q.goal=n;q.st="goal";q.vat=Date.now();touch();save();toast("Objectif fixé : "+n+" tâche"+(n>1?"s":"")+".");render()}));
+        ac.appendChild(btn("Fixer l’objectif","btn2",function(){var n=parseInt(g2.value,10);if(isNaN(n)||n<1||n>99999){toast("Indique un nombre de tâches d’au moins 1.");return}q.goal=n;q.st="goal";q.vat=Date.now();touch();save();toast("Objectif fixé : "+n+" tâche"+(n>1?"s":"")+".");render()}));
       }else if(s3==="done"){
         var gd=goalIn(q.goal||q.spent||1);
-        gd.onchange=function(){var n=parseInt(gd.value,10);if(isNaN(n)||n<1||n>50){gd.value=String(q.goal||q.spent||1);return}q.goal=n;q.spent=n;q.vat=Date.now();touch();save();toast("Objectif corrigé : "+n+" tâche"+(n>1?"s":"")+" utilisée"+(n>1?"s":"")+".");render()};
+        gd.onchange=function(){var n=parseInt(gd.value,10);if(isNaN(n)||n<1||n>99999){gd.value=String(q.goal||q.spent||1);return}q.goal=n;q.spent=n;q.vat=Date.now();touch();save();toast("Objectif corrigé : "+n+" tâche"+(n>1?"s":"")+" utilisée"+(n>1?"s":"")+".");render()};
         ac.appendChild(el("label",null,"Objectif"));ac.appendChild(gd);
         ac.appendChild(btn("Rouvrir (rend les tâches à la cagnotte)","btn2",function(){askConfirm("Rouvrir « "+q.text+" » ? Les tâches utilisées retournent dans la cagnotte.",function(){q.st="goal";q.spent=0;q.vat=Date.now();touch();save();render()})}));
       }else if(s3==="void"){
