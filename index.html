@@ -1762,7 +1762,9 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
       if(t.extra){if(e&&e.st==="ok")sub="Validée";sub="Supplémentaire · "+sub}
       if(t.help)canCheck=false;
       if(t.id==="p-fajr"&&!(e&&(e.st==="ok"||e.st==="pending"))&&tasks.some(function(x){return x.id==="p-sobh"})){canCheck=false;if(!e)sub="Heure dépassée · à rattraper avec la prière du Sobh"}
-      var missed=t.pts>0&&!t.help&&(e?e.st==="rej":((cl&&cl.st==="ok")||date<todayK||(date===todayK&&nm>=toMin(t.end))));
+      var sobE=(t.id==="p-fajr")?entry(u,date,"p-sobh"):null,caught=!!(sobE&&(sobE.st==="ok"||sobE.st==="pending"))&&!(e&&(e.st==="ok"||e.st==="pending"));
+      if(caught){sub="Rattrapée par la prière du Sobh";cls=(cls==="rej"||cls==="overdue")?"locked":cls}
+      var missed=!caught&&t.pts>0&&!t.help&&(e?e.st==="rej":((cl&&cl.st==="ok")||date<todayK||(date===todayK&&nm>=toMin(t.end))));
       var li=el("li",cls+" "+catOf(t)+(missed?" missed":"")+(justKey===t.id?" just":""));
       var cb=el("input");cb.type="checkbox";cb.id="c"+t.id;cb.checked=checked;cb.disabled=!canCheck;
       cb.onchange=function(){
