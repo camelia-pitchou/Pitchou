@@ -189,6 +189,12 @@ main{padding-bottom:96px}
 #topbar{position:sticky;top:0;z-index:15;background:var(--bg);padding:8px 0 6px;margin:0 0 6px}
 #topbar .users{margin:0}
 .tabpanel[hidden]{display:none}
+.xpot{background:var(--surface);border:2px solid var(--accent);border-radius:18px;padding:12px 14px;margin:0 0 12px}
+.xpot .xh{display:flex;align-items:center;gap:12px}
+.xpot .xn{font-size:2.2rem;font-weight:800;color:var(--accent);line-height:1;min-width:52px;text-align:center}
+.xpot .xt{font-weight:800}.xpot .xt small{display:block;font-weight:600;color:var(--muted)}
+.xpot .xg{margin-top:10px;display:grid;gap:8px}.xpot .xg div small{display:flex;justify-content:space-between;font-weight:700}
+.xpot .xb{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:3px}.xpot .xb i{display:block;height:100%;background:var(--accent);border-radius:99px}
 #fab{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:29;width:58px;height:58px;border-radius:50%;background:var(--accent);color:var(--accent-text,#fff);font-size:2rem;line-height:1;font-weight:800;border:0;box-shadow:0 4px 14px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;padding:0 0 3px}
 #fab[hidden]{display:none}
 #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;background:var(--surface);border-top:2px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
@@ -302,6 +308,8 @@ li input[type=checkbox]{width:32px;height:32px}
     <div class="pbody" id="pauseBody"></div>
   </details>
 
+  <section class="xpot" id="xpotS" aria-live="polite"></section>
+  <section class="xpot" id="xpotD" aria-live="polite"></section>
   <section id="extraSec" hidden>
     <h2>Tâches supplémentaires</h2>
     <p class="note" id="extraNote"></p>
@@ -775,6 +783,7 @@ function hmMin(t){var a=t.split(":");return (+a[0])*60+(+a[1])}
     if(t.date)o.date=t.date;if(t.from)o.from=t.from;if(t.org)o.org=true;return o;
   }
   var NAFLK=[["sfajr","Sunna du Fajr",5,"p-fajr",-10],["sdhuhr","Sunna du Dhuhr",10,"p-dhuhr",10],["smaghrib","Sunna du Maghrib",5,"p-maghrib",10],["sisha","Sunna de l’Isha",5,"p-isha",10],["witr","Chafa et Witr",10,"p-isha",20],["tahajjud","Tahajjud (prière de la nuit)",20,"p-fajr",-40]];
+  function cleanFocus(x){return (x&&typeof x==="object"&&typeof x.id==="string")?{id:x.id.slice(0,40),t:+x.t||0}:{id:"",t:0}}
   function cleanNafl(x){
     var ks=NAFLK.map(function(k){return k[0]});
     if(!x||typeof x!=="object"||!Array.isArray(x.k))return {k:[],t:0};
@@ -807,7 +816,7 @@ function hmMin(t){var a=t.split(":");return (+a[0])*60+(+a[1])}
         tasks:tasks,
         log:log,bonus:(u.bonus&&typeof u.bonus==="object")?u.bonus:{},
         needs:Array.isArray(u.needs)?u.needs.filter(function(n){return n&&typeof n.name==="string"}).map(function(n){return {id:n.id||uid("n"),name:n.name,cat:n.cat||"",min:+n.min||0}}):defNeeds(),claims:Array.isArray(u.claims)?u.claims:[],
-        reqs:Array.isArray(u.reqs)?u.reqs.filter(function(q){return q&&typeof q.text==="string"}).map(function(q){return {id:q.id||uid("q"),text:String(q.text).slice(0,120),cat:q.cat||"Autre",st:["new","goal","done","no","void"].indexOf(q.st)>=0?q.st:"new",goal:+q.goal||0,price:Math.min(9999,Math.max(0,+q.price||0)),spent:Math.max(0,+q.spent||0),reply:q.reply?String(q.reply).slice(0,160):"",at:q.at||0,vat:q.vat||0,seenAt:q.seenAt||0}}):[],moves:(u.moves&&typeof u.moves==="object")?u.moves:{},pauses:Array.isArray(u.pauses)?u.pauses.filter(function(q){return q&&typeof q.from==="string"}).slice(-12).map(function(q){return {id:q.id||uid("z"),from:q.from,to:q.to||null,toMin:(typeof q.toMin==="number")?q.toMin:null,ask:q.ask?1:0,answered:q.answered||null,at:q.at||0}}):[],prayDays:(Array.isArray(u.prayDays)&&u.prayDays.length===7)?u.prayDays.map(function(a){return Array.isArray(a)?a.filter(function(x){return PIDS.indexOf(x)>=0}):[]}):null,plan:plan,pot:(typeof u.pot==="number"&&u.pot>=0)?u.pot:50,paid:(u.paid&&typeof u.paid==="object")?u.paid:{},look:cleanLook(u.look),nafl:cleanNafl(u.nafl)};
+        reqs:Array.isArray(u.reqs)?u.reqs.filter(function(q){return q&&typeof q.text==="string"}).map(function(q){return {id:q.id||uid("q"),text:String(q.text).slice(0,120),cat:q.cat||"Autre",st:["new","goal","done","no","void"].indexOf(q.st)>=0?q.st:"new",goal:+q.goal||0,price:Math.min(9999,Math.max(0,+q.price||0)),spent:Math.max(0,+q.spent||0),reply:q.reply?String(q.reply).slice(0,160):"",at:q.at||0,vat:q.vat||0,seenAt:q.seenAt||0}}):[],moves:(u.moves&&typeof u.moves==="object")?u.moves:{},pauses:Array.isArray(u.pauses)?u.pauses.filter(function(q){return q&&typeof q.from==="string"}).slice(-12).map(function(q){return {id:q.id||uid("z"),from:q.from,to:q.to||null,toMin:(typeof q.toMin==="number")?q.toMin:null,ask:q.ask?1:0,answered:q.answered||null,at:q.at||0}}):[],prayDays:(Array.isArray(u.prayDays)&&u.prayDays.length===7)?u.prayDays.map(function(a){return Array.isArray(a)?a.filter(function(x){return PIDS.indexOf(x)>=0}):[]}):null,plan:plan,pot:(typeof u.pot==="number"&&u.pot>=0)?u.pot:50,paid:(u.paid&&typeof u.paid==="object")?u.paid:{},look:cleanLook(u.look),nafl:cleanNafl(u.nafl),focus:cleanFocus(u.focus)};
     });
   }
   var state=null;
@@ -1036,7 +1045,7 @@ function hmMin(t){var a=t.split(":");return (+a[0])*60+(+a[1])}
       var pm={};
       [l.pauses||[],r.pauses||[]].forEach(function(arr){arr.forEach(function(q){var a0=pm[q.id];if(!a0||(q.at||0)>(a0.at||0))pm[q.id]=q})});
       var mergedPauses=Object.keys(pm).map(function(k){return pm[k]}).sort(function(a,b){return a.from<b.from?-1:1}).slice(-12);
-      return {id:r.id,name:r.name,ptsV:2,resetAt:ra,tasks:r.tasks,needs:r.needs,prayDays:r.prayDays,pauses:mergedPauses,moves:mvs,reqs:mergedReqs,log:log,bonus:bonus,claims:Object.keys(cm).map(function(k){return cm[k]}),plan:plan,pot:r.pot,paid:paid,look:((l.look&&(l.look.t||0)>((r.look&&r.look.t)||0))?l.look:(r.look||{})),nafl:((l.nafl&&(l.nafl.t||0)>((r.nafl&&r.nafl.t)||0))?l.nafl:(r.nafl||{k:[],t:0}))};
+      return {id:r.id,name:r.name,ptsV:2,resetAt:ra,tasks:r.tasks,needs:r.needs,prayDays:r.prayDays,pauses:mergedPauses,moves:mvs,reqs:mergedReqs,log:log,bonus:bonus,claims:Object.keys(cm).map(function(k){return cm[k]}),plan:plan,pot:r.pot,paid:paid,look:((l.look&&(l.look.t||0)>((r.look&&r.look.t)||0))?l.look:(r.look||{})),nafl:((l.nafl&&(l.nafl.t||0)>((r.nafl&&r.nafl.t)||0))?l.nafl:(r.nafl||{k:[],t:0})),focus:((l.focus&&(l.focus.t||0)>((r.focus&&r.focus.t)||0))?l.focus:(r.focus||{id:"",t:0}))};
     });
   }
 
@@ -1152,7 +1161,31 @@ function hmMin(t){var a=t.split(":");return (+a[0])*60+(+a[1])}
     });
     p.appendChild(ul);
   }
+  function renderXpot(u){
+    var n=poolAvail(u);
+    ["xpotS","xpotD"].forEach(function(id){
+      var box=$(id);if(!box)return;box.innerHTML="";
+      var h=el("div","xh"),nn=el("div","xn",String(n)),t=el("div","xt","Ma cagnotte de tâches supplémentaires");
+      t.appendChild(el("small",null,n===0?"Fais des tâches en plus pour la remplir.":n+" tâche"+(n>1?"s":"")+" en plus disponible"+(n>1?"s":"")+" pour répondre à mes besoins"));
+      h.appendChild(nn);h.appendChild(t);box.appendChild(h);
+      var gs=(u.reqs||[]).filter(function(q){return q.st==="goal"&&q.goal>0});
+      if(gs.length){
+        var g=el("div","xg");
+        gs.forEach(function(q){
+          var p=reqProgress(u,q),d=el("div"),sm=el("small");
+          var on=q.id===focusId(u);
+          sm.appendChild(el("span",null,q.text));sm.appendChild(el("span",null,on?p+" / "+q.goal:"pas choisi"));
+          var bar=el("div","xb"),i=el("i");i.style.width=Math.min(100,Math.round(p/q.goal*100))+"%";bar.appendChild(i);
+          d.appendChild(sm);d.appendChild(bar);
+          var cb2=btn(on?"✓ Ma cagnotte va ici":"Mettre ma cagnotte ici",on?"btn2 on":"btn2",function(){if(on){u.focus={id:"",t:Date.now()}}else{u.focus={id:q.id,t:Date.now()}}save();render()});cb2.style.marginTop="6px";d.appendChild(cb2);
+          g.appendChild(d);
+        });
+        box.appendChild(g);
+      }
+    });
+  }
   function renderExtras(u,good){
+    renderXpot(u);
     var sec=$("extraSec");sec.hidden=(selKey()!==ymd(new Date()));if(sec.hidden)return;
     var d=dateKey(todayIdx),m=u.log[d]||{};$("extraList").innerHTML="";
     var cnt=Object.keys(m).filter(function(id){return m[id].extra}).length;
@@ -1658,7 +1691,11 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
   var focusNeed=null;
   function extraDone(u){var n=0;Object.keys(u.log).forEach(function(d){Object.keys(u.log[d]).forEach(function(id){var e=u.log[d][id];if(e&&e.extra&&e.st==="ok")n++})});return n}
   function poolAvail(u){var sp=0;(u.reqs||[]).forEach(function(q){if(q.st==="done")sp+=q.spent||0});return Math.max(0,extraDone(u)-sp)}
-  function reqProgress(u,q){return Math.min(q.goal||0,poolAvail(u))}
+  function focusId(u){
+    var gs=(u.reqs||[]).filter(function(q){return q.st==="goal"&&q.goal>0}),f=u.focus&&u.focus.id;
+    return (f&&gs.some(function(q){return q.id===f}))?f:"";
+  }
+  function reqProgress(u,q){return q.id===focusId(u)?Math.min(q.goal||0,poolAvail(u)):0}
   function reqStatus(u,q){return (q.st==="goal"&&reqProgress(u,q)>=q.goal)?"ready":q.st}
   function activeNeeds(u){return (u.reqs||[]).filter(function(q){return q.st==="goal"&&reqProgress(u,q)<q.goal})}
   function moveTask(u,date,t,others,idx){
@@ -2504,8 +2541,8 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
   add("today",["clock","late","dayMsg","askBox",document.querySelector("section.card"),"next",pray,nafl,document.querySelector(".weekbar"),document.querySelector("#todayWk").parentNode,"days","dayTitle",document.querySelector("h2#dayTitle+.bar"),"pauseBanner","list",document.querySelector(".daynav")]);
   (function(){var nv=mk("div",null,"daynav");[["‹ Jour précédent","prevDay"],["Aujourd’hui","todayDay"],["Jour suivant ›","nextDay"]].forEach(function(x){var b=mk("button",null,"btn2");b.type="button";b.textContent=x[0];b.onclick=function(){$(x[1]).click();window.scrollTo(0,0)};nv.appendChild(b)});panels.org.appendChild(nv)})();
   add("org",["orgBox","perso"]);
-  add("stars",[potSec,secs[0],secs[1]]);
-  add("ask",["needsBox","extraSec","helpSec"]);
+  add("stars",[potSec,"xpotS",secs[0],secs[1]]);
+  add("ask",["xpotD","needsBox","extraSec","helpSec"]);
   add("me",["lookBox","pauseBox",notif,foot]);
   add("parent",[parentDet]);
   main.insertBefore(top,main.firstChild);
