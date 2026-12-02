@@ -197,6 +197,7 @@ main{padding-bottom:96px}
 .xpot .xh{display:flex;align-items:center;gap:12px}
 .xpot .xn{font-size:2.2rem;font-weight:800;color:var(--accent);line-height:1;min-width:52px;text-align:center}
 .xpot .xt{font-weight:800}.xpot .xt small{display:block;font-weight:600;color:var(--muted)}
+.xpot .xg1 small{display:flex;justify-content:space-between;font-weight:700;gap:8px}.xpot .xg1+.xg1{margin-top:8px}
 .xpot .xg{margin-top:10px;display:grid;gap:8px}.xpot .xg div small{display:flex;justify-content:space-between;font-weight:700}
 .xpot .xb{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:3px}.xpot .xb i{display:block;height:100%;background:var(--accent);border-radius:99px}
 #fab{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:29;width:58px;height:58px;border-radius:50%;background:var(--accent);color:var(--accent-text,#fff);font-size:2rem;line-height:1;font-weight:800;border:0;box-shadow:0 4px 14px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;padding:0 0 3px}
@@ -279,7 +280,7 @@ li input[type=checkbox]{width:32px;height:32px}
   <div class="daynav"><button class="btn2" id="prevDay" type="button">‹ Jour précédent</button><button class="btn2" id="todayDay" type="button">Aujourd’hui</button><button class="btn2" id="nextDay" type="button">Jour suivant ›</button></div>
   <div id="bgph" aria-hidden="true"></div>
   <div id="fx" aria-hidden="true"></div>
-  <div class="foot"><span id="count"></span><span id="sync" role="status"></span><span id="ver" style="display:block;opacity:.6;font-size:.72rem">Version 20 · 2 déc.</span></div>
+  <div class="foot"><span id="count"></span><span id="sync" role="status"></span><span id="ver" style="display:block;opacity:.6;font-size:.72rem">Version 22 · 3 déc.</span></div>
   <button class="link" id="notif" type="button" hidden>Activer les notifications</button>
 
   <details id="perso">
@@ -1184,6 +1185,20 @@ function hmMin(t){var a=t.split(":");return (+a[0])*60+(+a[1])}
   }
   function renderXpot(u){
     var n=poolAvail(u);
+    var bt=$("xpotT");
+    if(bt){bt.hidden=true;bt.innerHTML="";}
+    if(false){
+      bt.innerHTML="";
+      var gt=(u.reqs||[]).filter(function(q){return q.st==="goal"&&q.goal>0});
+      bt.hidden=!gt.length;
+      gt.forEach(function(q){
+        var on=q.id===focusId(u),p=reqProgress(u,q),d=el("div","xg1"),sm=el("small");
+        sm.appendChild(el("span",null,"🎯 Objectif : "+q.text));sm.appendChild(el("span",null,p+" / "+q.goal));
+        var bar=el("div","xb"),i=el("i");i.style.width=Math.min(100,Math.round(p/q.goal*100))+"%";bar.appendChild(i);d.appendChild(sm);d.appendChild(bar);
+        if(!on)d.appendChild(el("small",null,"Ta cagnotte (" + n + ") n’est pas attribuée à ce besoin : va dans « Demandes »."));
+        bt.appendChild(d);
+      });
+    }
     ["xpotS","xpotD"].forEach(function(id){
       var box=$(id);if(!box)return;box.innerHTML="";
       var h=el("div","xh"),nn=el("div","xn",String(n)),t=el("div","xt","Ma cagnotte de tâches supplémentaires");
@@ -1195,11 +1210,11 @@ function hmMin(t){var a=t.split(":");return (+a[0])*60+(+a[1])}
         var g=el("div","xg");
         gs.forEach(function(q){
           var on=q.id===focusId(u),isG=q.st==="goal"&&q.goal>0,p=on?(isG?reqProgress(u,q):n):0,d=el("div"),sm=el("small");
-          sm.appendChild(el("span",null,q.text));
-          sm.appendChild(el("span",null,!on?"non attribuée":isG?p+" / "+q.goal:p+" mise"+(p>1?"s":"")+" de côté"));
+          sm.appendChild(el("span",null,(isG?"🎯 ":"")+q.text));
+          sm.appendChild(el("span",null,isG?p+" / "+q.goal:(on?p+" mise"+(p>1?"s":"")+" de côté":"objectif à venir")));
           var bar=el("div","xb"),i=el("i");i.style.width=isG?Math.min(100,Math.round(p/q.goal*100))+"%":"0%";bar.appendChild(i);
           d.appendChild(sm);d.appendChild(bar);
-          if(!isG)d.appendChild(el("small",null,"Un parent va fixer le nombre de tâches à atteindre."));
+          d.appendChild(el("small",null,isG?("Objectif fixé : "+q.goal+" tâche"+(q.goal>1?"s":"")+" supplémentaire"+(q.goal>1?"s":"")+(on?"":" · ma cagnotte n’est pas encore attribuée à ce besoin")):"Un parent va fixer le nombre de tâches à atteindre."));
           var cb2=focusBtn(u,q);cb2.style.marginTop="6px";d.appendChild(cb2);
           g.appendChild(d);
         });
