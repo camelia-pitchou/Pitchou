@@ -1184,16 +1184,18 @@ function hmMin(t){var a=t.split(":");return (+a[0])*60+(+a[1])}
       var h=el("div","xh"),nn=el("div","xn",String(n)),t=el("div","xt","Ma cagnotte de tâches supplémentaires");
       t.appendChild(el("small",null,n===0?"Fais des tâches en plus pour la remplir.":n+" tâche"+(n>1?"s":"")+" en plus disponible"+(n>1?"s":"")+" pour répondre à mes besoins"));
       h.appendChild(nn);h.appendChild(t);box.appendChild(h);
-      var gs=(u.reqs||[]).filter(function(q){return q.st==="goal"&&q.goal>0});
+      var gs=(u.reqs||[]).filter(function(q){return (q.st==="goal"&&q.goal>0)||q.st==="new"}).sort(function(a,b){return (b.at||0)-(a.at||0)});
+      if(!gs.length)box.appendChild(el("p","note","Pour que ta cagnotte serve à quelque chose, partage un besoin dans « Mes besoins » ci-dessous. Tu pourras ensuite choisir ici le besoin auquel elle contribue."));
       if(gs.length){
         var g=el("div","xg");
         gs.forEach(function(q){
-          var p=reqProgress(u,q),d=el("div"),sm=el("small");
-          var on=q.id===focusId(u);
-          sm.appendChild(el("span",null,q.text));sm.appendChild(el("span",null,on?p+" / "+q.goal:"pas choisi"));
-          var bar=el("div","xb"),i=el("i");i.style.width=Math.min(100,Math.round(p/q.goal*100))+"%";bar.appendChild(i);
+          var on=q.id===focusId(u),isG=q.st==="goal"&&q.goal>0,p=on?(isG?reqProgress(u,q):n):0,d=el("div"),sm=el("small");
+          sm.appendChild(el("span",null,q.text));
+          sm.appendChild(el("span",null,!on?"non attribuée":isG?p+" / "+q.goal:p+" mise"+(p>1?"s":"")+" de côté"));
+          var bar=el("div","xb"),i=el("i");i.style.width=isG?Math.min(100,Math.round(p/q.goal*100))+"%":"0%";bar.appendChild(i);
           d.appendChild(sm);d.appendChild(bar);
-          var cb2=btn(on?"✓ Ma cagnotte va ici":"Mettre ma cagnotte ici",on?"btn2 on":"btn2",function(){if(on){u.focus={id:"",t:Date.now()}}else{u.focus={id:q.id,t:Date.now()}}save();render()});cb2.style.marginTop="6px";d.appendChild(cb2);
+          if(!isG)d.appendChild(el("small",null,"Un parent va fixer le nombre de tâches à atteindre."));
+          var cb2=focusBtn(u,q);cb2.style.marginTop="6px";d.appendChild(cb2);
           g.appendChild(d);
         });
         box.appendChild(g);
@@ -1406,6 +1408,7 @@ function renderNeeds(u){
       w.appendChild(el("small",null,sub));
       if(q.reply)w.appendChild(el("small",null,"Message d’un parent : « "+q.reply+" »"));
       li.appendChild(w);
+      if(s2==="goal"||s2==="new")li.appendChild(focusBtn(u,q));
       if(s2==="new")li.appendChild(btn("Retirer","link",function(){q.st="void";q.vat=Date.now();save();render()}));
       ul.appendChild(li);
     });
@@ -1708,8 +1711,13 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
   function extraDone(u){var n=0;Object.keys(u.log).forEach(function(d){Object.keys(u.log[d]).forEach(function(id){var e=u.log[d][id];if(e&&e.extra&&e.st==="ok")n++})});return n}
   function poolAvail(u){var sp=0;(u.reqs||[]).forEach(function(q){if(q.st==="done")sp+=q.spent||0});return Math.max(0,extraDone(u)-sp)}
   function focusId(u){
-    var gs=(u.reqs||[]).filter(function(q){return q.st==="goal"&&q.goal>0}),f=u.focus&&u.focus.id;
+    var gs=(u.reqs||[]).filter(function(q){return (q.st==="goal"&&q.goal>0)||q.st==="new"}),f=u.focus&&u.focus.id;
     return (f&&gs.some(function(q){return q.id===f}))?f:"";
+  }
+  function focusBtn(u,q){
+    var on=q.id===focusId(u);
+    var b=btn(on?"✓ Ma cagnotte va ici":"Mettre ma cagnotte ici",on?"btn2 on":"btn2",function(){u.focus={id:on?"":q.id,t:Date.now()};save();render()});
+    return b;
   }
   function reqProgress(u,q){return q.id===focusId(u)?Math.min(q.goal||0,poolAvail(u)):0}
   function reqStatus(u,q){return (q.st==="goal"&&reqProgress(u,q)>=q.goal)?"ready":q.st}
@@ -2075,6 +2083,7 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
       var s3=reqStatus(u,q),row=el("div","pi"),sp=el("span",null,"« "+q.text+" »");
       var info=q.cat+" · demandé le "+fd(q.at||Date.now())+(q.price>0&&parentOn()?" · "+q.price.toLocaleString("fr-FR")+" €":"")+" · "+LB[s3];
       if(s3==="goal"||s3==="ready")info+=" "+reqProgress(u,q)+"/"+q.goal;
+      if(s3==="new"&&q.id===focusId(u))info+=" · l’enfant y consacre sa cagnotte ("+poolAvail(u)+" tâche"+(poolAvail(u)>1?"s":"")+")";
       if(s3==="done")info+=" le "+fd(q.vat||q.at)+(q.spent?" ("+q.spent+" tâche"+(q.spent>1?"s":"")+" utilisée"+(q.spent>1?"s":"")+")":"");
       sp.appendChild(el("small",null,info));
       if(q.reply)sp.appendChild(el("small",null,"Réponse : « "+q.reply+" »"));
