@@ -40,6 +40,7 @@ select{font:inherit;color:var(--text);background:var(--surface);border:2px solid
 .link{background:transparent;color:var(--muted);text-decoration:underline;padding:8px 10px;font-weight:700;min-height:40px}
 .note{color:var(--muted);font-size:.9rem;font-weight:600;margin:6px 0}
 .late{background:var(--star);color:#2b2100;border-radius:14px;padding:11px 14px;margin:0 0 12px;font-weight:800}
+.late.done{background:var(--good);color:#fff}
 .late.alert{background:var(--danger);color:#fff}
 .users{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .chip{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:2px solid var(--line);padding:8px 16px;min-height:44px;border-radius:999px}
@@ -1887,11 +1888,24 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
     seen[k]=now;seen[k+"|L"]=lv;
     lset(SEENKEY,JSON.stringify(seen));
   }
+  function praiseOfDay(u){
+    var P=["Bravo {n} ! Toute ta journée est faite, quelle régularité !","Journée complète, {n} ! Tu peux être fière de toi.","Zéro oubli aujourd’hui : chapeau {n} !","{n}, tu as tout fait aujourd’hui. Continue comme ça !","Quelle belle journée accomplie, {n} !","Tout est coché ! Ton sérieux fait plaisir à voir, {n}.","Mission du jour réussie à 100 %, bravo {n} !","{n}, tu as relevé tous les défis d’aujourd’hui. Bravo !","Journée parfaite ! Chaque petit effort compte, et tu les as tous faits.","Tu as tenu ta journée de bout en bout, {n}. Respect !","Félicitations {n} ! Tes efforts construisent de belles habitudes.","Tout est validé aujourd’hui : repose-toi, tu l’as mérité, {n} !","Tu as été au rendez-vous de chaque tâche, {n}. Superbe !","Aujourd’hui, tu as tout donné et ça se voit. Bravo {n} !","Une journée sans rien oublier : tu progresses chaque jour, {n} !","Bravo {n}, ta constance est ta plus belle force.","Tâches, prières, tout y est ! Félicitations {n} !","{n}, quelle énergie aujourd’hui ! Journée complète.","Tu fais honneur à ta famille et à toi-même, {n}. Bravo pour cette journée !","Journée bouclée avec brio, {n} ! À demain pour de nouvelles réussites.","Rien ne t’a échappé aujourd’hui, {n}. Bravo, vraiment !","Chaque tâche cochée est une victoire : aujourd’hui, tu les as toutes gagnées, {n} !","Tu inspires les autres par ton sérieux, {n}. Félicitations !","{n}, tu as montré ce que persévérer veut dire aujourd’hui.","Belle discipline aujourd’hui, {n} ! Prends un moment pour savourer.","Journée réussie de A à Z, {n} ! Continue ainsi.","Tout est fait ! Tu peux dormir sereinement, {n}.","Encore une journée complète : tu es sur la bonne voie, {n} !","Bravo {n}, tu as tenu parole envers toi-même aujourd’hui.","Quelle belle journée de travail et de foi, {n} ! Félicitations."];
+    var dn=Math.floor(new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()).getTime()/86400000);
+    return P[dn%P.length].replace(/\{n\}/g,u.name||"toi");
+  }
   function checkLate(){
     var u0=cur(),l=[],d=dateKey(todayIdx),nm=nowMin();
-    dayTasksFor(u0,d).forEach(function(t){if(!entry(u0,d,t.id)&&t.pts>0&&toMin(t.end)<=nm)l.push({u:u0,t:t})});
-    var b=$("late");
-    if(l.length){b.hidden=false;b.textContent="À rattraper : "+l.slice(0,3).map(function(x){return x.t.text}).join(", ")+(l.length>3?"…":"")+". "+gentleMsg(l.length)}
+    var dts=dayTasksFor(u0,d),sobT=dts.some(function(x){return x.id==="p-sobh"}),sobE=entry(u0,d,"p-sobh"),sobOk=!!(sobE&&(sobE.st==="ok"||sobE.st==="pending"));
+    dts.forEach(function(t){
+      if(t.id==="p-fajr"&&(sobT||sobOk))return;
+      if(!entry(u0,d,t.id)&&t.pts>0&&toMin(t.end)<=nm)l.push({u:u0,t:t})});
+    var b=$("late");b.classList.remove("done");
+    var allDone=dts.length>0&&dts.every(function(t){
+      if(t.id==="p-fajr"&&sobOk)return true;
+      if(t.id==="p-sobh"&&!sobOk){var fj=entry(u0,d,"p-fajr");return !!(fj&&(fj.st==="ok"||fj.st==="pending"))}
+      var e=entry(u0,d,t.id);return !!(e&&(e.st==="ok"||e.st==="pending"))});
+    if(allDone&&!l.length){b.hidden=false;b.classList.add("done");b.textContent="🎉 "+praiseOfDay(u0)}
+    else if(l.length){b.hidden=false;b.textContent="À rattraper : "+l.slice(0,3).map(function(x){return x.t.text}).join(", ")+(l.length>3?"…":"")+". "+gentleMsg(l.length)}
     else b.hidden=true;
     if("Notification" in window&&Notification.permission==="granted"){
       var seen={};try{seen=JSON.parse(ls(NOTIFKEY)||"{}")}catch(e){}
