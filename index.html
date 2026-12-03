@@ -281,7 +281,7 @@ li input[type=checkbox]{width:32px;height:32px}
   <div class="daynav"><button class="btn2" id="prevDay" type="button">‹ Jour précédent</button><button class="btn2" id="todayDay" type="button">Aujourd’hui</button><button class="btn2" id="nextDay" type="button">Jour suivant ›</button></div>
   <div id="bgph" aria-hidden="true"></div>
   <div id="fx" aria-hidden="true"></div>
-  <div class="foot"><span id="count"></span><span id="sync" role="status"></span><span id="ver" style="display:block;opacity:.6;font-size:.72rem">Version 33 · 3 déc.</span></div>
+  <div class="foot"><span id="count"></span><span id="sync" role="status"></span><span id="ver" style="display:block;opacity:.6;font-size:.72rem">Version 36 · 3 déc.</span></div>
   <button class="link" id="notif" type="button" hidden>Activer les notifications</button>
 
   <details id="perso">
@@ -464,7 +464,7 @@ li input[type=checkbox]{width:32px;height:32px}
   }
   function pauseOn(u,d,sm,wEnd){return (u.pauses||[]).some(function(q){return pauseCovers(q,d,sm,wEnd)})}
   function currentPause(u){var tk=ymd(new Date()),sm=nowMin(),r=null;(u.pauses||[]).forEach(function(q){if(pauseCovers(q,tk,sm))r=q});return r}
-  var AWAY=/école|cours|bus|trajet|orthophon|danse|boxe|judo|natation|sortie|rendez-vous|médecin|dentiste/;
+  var AWAY=/(^|[^a-zà-ÿ])(école|ecole|cours|bus|trajet|aller[ -]?retour|orthophon\w*|danse|boxe|judo|karaté|natation|piscine|foot\w*|basket|gym\w*|tennis|équitation|théâtre|musique|conservatoire|atelier|activité|sortie|rendez-vous|rdv|médecin|dentiste|docteur|kiné\w*|pédiatre|hôpital|courses|magasin|cinéma|visite|anniversaire|soutien|stage|réunion|bibliothèque|médiathèque|promenade|parc)([^a-zà-ÿ]|$)/;
   var NOTAWAY=/prépar|révision|devoir|retour à la maison/;
   function awayIntervals(base){
     var iv=[];
