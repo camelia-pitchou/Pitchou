@@ -281,7 +281,7 @@ li input[type=checkbox]{width:32px;height:32px}
   <div class="daynav"><button class="btn2" id="prevDay" type="button">‹ Jour précédent</button><button class="btn2" id="todayDay" type="button">Aujourd’hui</button><button class="btn2" id="nextDay" type="button">Jour suivant ›</button></div>
   <div id="bgph" aria-hidden="true"></div>
   <div id="fx" aria-hidden="true"></div>
-  <div class="foot"><span id="count"></span><span id="sync" role="status"></span><span id="ver" style="display:block;opacity:.6;font-size:.72rem">Version 36 · 3 déc.</span></div>
+  <div class="foot"><span id="count"></span><span id="sync" role="status"></span><span id="ver" style="display:block;opacity:.6;font-size:.72rem">Version 37 · 3 déc.</span></div>
   <button class="link" id="notif" type="button" hidden>Activer les notifications</button>
 
   <details id="perso">
@@ -506,20 +506,30 @@ function hmMin(t){var a=t.split(":");return (+a[0])*60+(+a[1])}
     base.forEach(function(t){var x=(t.text||"").toLowerCase();if(t.prayer||!/goûter|retour à la maison/.test(x))return;var s=toMin(t.start),e=toMin(t.end);if(s>=endAway-5&&s<=endAway+180)h=Math.max(h==null?0:h,e)});
     return Math.min(h!=null?h:endAway+60,23*60+30);
   }
+  function freeAt(base,from,len){
+    var x=from,g;
+    for(g=0;g<40;g++){
+      var hit=-1;
+      base.forEach(function(t){if(t.prayer)return;var a=toMin(t.start),b=toMin(t.end);if(a<x+len&&b>x&&b>hit)hit=b});
+      if(hit<0||hit<=x)break;
+      x=hit;
+    }
+    return Math.min(x,23*60+30);
+  }
   function prayerTasks(u,d,base){
     var idx=dayIdxOf(d),sel=(u.prayDays&&u.prayDays[idx])||[];if(!sel.length)return [];
-    var T=prayerTimes(d),out=[],iv=awayIntervals(base||[]),cn=0,lastSt=0;
+    var T=prayerTimes(d),out=[],iv=awayIntervals(base||[]),cn=0,lastSt=0,lastEnd=0;
     PRAYERS.forEach(function(p){
       if(sel.indexOf(p.id)<0)return;
       var ts=T[p.id],wEnd=p.end==="night"?23*60+59:T[p.end];
       if(pauseOn(u,d,ts,wEnd)&&!(u.log[d]&&u.log[d]["p-"+p.id]))return;
       var st=ts,en=wEnd,catchup=false,a=(p.id==="fajr")?null:iv.filter(function(x){return ts>=x[0]&&ts<x[1]})[0];  // Fajr : toujours le matin, jamais reporté
       if(a){
-        var hm=homeAt(base||[],a[1]);
-        if(wEnd>hm+10){st=hm;en=wEnd}
-        else{st=Math.min(hm+10*cn,23*60+30);en=Math.min(st+15,23*60+59);catchup=true;cn++}
+        var hm=freeAt(base||[],Math.max(a[1],lastEnd),10);
+        if(wEnd>hm+10){st=hm;en=wEnd;lastEnd=Math.min(st+15,23*60+59)}
+        else{st=freeAt(base||[],Math.max(hm,lastEnd),15);en=Math.min(st+15,23*60+59);catchup=true;cn++;lastEnd=en}
       }
-      if(st<lastSt)st=lastSt;   // les prières restent toujours dans l’ordre : Fajr, Dhuhr, Asr, Maghrib, Isha
+      if(st<lastSt)st=lastSt;if(cn>0&&!a&&st<lastEnd){st=Math.min(lastEnd,23*60+30);if(en<=st+10)en=Math.min(st+15,23*60+59)}   // les prières restent toujours dans l’ordre : Fajr, Dhuhr, Asr, Maghrib, Isha
       if(en<=st)en=Math.min(st+15,23*60+59);
       lastSt=st;
       out.push({id:"p-"+p.id,day:idx,date:d,start:toStr(st),end:toStr(en),nomStart:toStr(ts),shifted:st!==ts,catchup:catchup,text:"Prière "+(/^[AEIOU]/.test(p.name)?"d’":"de ")+p.name,pts:state.prayer.pts,prayer:true});
