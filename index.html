@@ -281,7 +281,7 @@ li input[type=checkbox]{width:32px;height:32px}
   <div class="daynav"><button class="btn2" id="prevDay" type="button">‹ Jour précédent</button><button class="btn2" id="todayDay" type="button">Aujourd’hui</button><button class="btn2" id="nextDay" type="button">Jour suivant ›</button></div>
   <div id="bgph" aria-hidden="true"></div>
   <div id="fx" aria-hidden="true"></div>
-  <div class="foot"><span id="count"></span><span id="sync" role="status"></span><span id="ver" style="display:block;opacity:.6;font-size:.72rem">Version 40 · 3 déc.</span></div>
+  <div class="foot"><span id="count"></span><span id="sync" role="status"></span><span id="ver" style="display:block;opacity:.6;font-size:.72rem">Version 41 · 3 déc.</span></div>
   <button class="link" id="notif" type="button" hidden>Activer les notifications</button>
 
   <details id="perso">
@@ -1859,7 +1859,11 @@ var GOALS={"Livre":3,"Vêtement":5,"Sortie":4,"Loisir":4,"Autre":3};
       else{canCheck=clockGood;var lateT=t.pts>0&&!t.extra&&nm>=toMin(t.end);cls=lateT?"overdue":"";sub=(lateT?"À rattraper · ":"")+"jusqu’à "+t.end}
       if(cl&&cl.st==="pending")sub+=" · signalée faite par "+cl.by;
       if(e&&(e.st==="ok"||e.st==="pending")&&e.at&&t.pts>0)sub+=" · coché à "+pad(new Date(e.at).getHours())+":"+pad(new Date(e.at).getMinutes());
-      if(t.prayer&&t.shifted&&!(e&&e.st==="ok")){sub=(sub.indexOf("À rattraper")===0)?sub:((t.catchup?"À rattraper en rentrant":"En rentrant")+" · "+sub)}
+      if(t.prayer&&!t.sobh){
+        var okP=e&&e.st==="ok";
+        if(t.shifted){var nsT=t.nomStart||t.start;sub=okP?("Rattrapée · prévue à "+nsT):("À rattraper en rentrant · prévue à "+nsT+" · "+sub.replace(/^À rattraper · /,""))}
+        else if(!okP&&t.id!=="p-fajr"){sub=(sub.indexOf("À rattraper")===0?"En retard · ":"À l’heure · ")+sub.replace(/^À rattraper · /,"")}
+        else if(okP&&t.id!=="p-fajr")sub="Fait · à l’heure"}
       if(t.moved&&!(e&&e.st==="ok"))sub+=" · déplacée";
       if(t.extra){if(e&&e.st==="ok")sub="Validée";sub="Supplémentaire · "+sub}
       if(t.help)canCheck=false;
